@@ -81,7 +81,7 @@ if [ "$DO_UNIVERSAL" -eq 1 ]; then
   lipo -create "$BIN_ARM64" "$BIN_X64" -output "$APP/Contents/MacOS/$EXEC_NAME"
   rm -f "$BIN_ARM64" "$BIN_X64"
 else
-  echo "==> 编译（$ARCH，macOS $MIN_MACOS+）"
+  echo "==> 编译（${ARCH}，macOS ${MIN_MACOS}+）"
   swiftc \
     "${SWIFTC_FLAGS[@]}" \
     -target "${ARCH}-apple-macos${MIN_MACOS}" \
@@ -133,7 +133,7 @@ EOS
   chmod +x "$STAGE/首次打开.command"
 
   cat > "$STAGE/安装说明.txt" <<EOS
-灵动岛 $VER（$ARCH）
+灵动岛 ${VER}（${ARCH}）
 ==============================
 
 安装：
