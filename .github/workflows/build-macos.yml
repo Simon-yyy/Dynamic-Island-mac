@@ -36,13 +36,20 @@ jobs:
           DMG="${DMGS[0]}"
           echo "ZIP=$ZIP"
           echo "DMG=$DMG"
-          ZIP_LIST=$(unzip -l "$ZIP")
-          grep -Fq 'Contents/Info.plist' <<< "$ZIP_LIST" || { echo "包内缺 Info.plist"; echo "$ZIP_LIST"; exit 1; }
-          grep -Fq 'Contents/MacOS/island' <<< "$ZIP_LIST" || { echo "包内缺可执行文件"; echo "$ZIP_LIST"; exit 1; }
+          python3 - "$ZIP" <<'PY'
+          import sys, zipfile
+          zpath = sys.argv[1]
+          with zipfile.ZipFile(zpath) as zf:
+              names = zf.namelist()
+          print(f"ZIP 条目数: {len(names)}")
+          assert any(n.endswith("/Contents/Info.plist") for n in names), f"包内缺 Info.plist: {names}"
+          assert any(n.endswith("/Contents/MacOS/island") for n in names), f"包内缺可执行文件: {names}"
+          print("ZIP 结构校验通过")
+          PY
           ARCHS=$(lipo -archs "build/灵动岛.app/Contents/MacOS/island")
           echo "ARCHS=$ARCHS"
-          grep -Fq 'arm64' <<< "$ARCHS" || { echo "缺少 arm64 架构"; exit 1; }
-          grep -Fq 'x86_64' <<< "$ARCHS" || { echo "缺少 x86_64 架构"; exit 1; }
+          [[ "$ARCHS" == *"arm64"* ]] || { echo "缺少 arm64 架构"; exit 1; }
+          [[ "$ARCHS" == *"x86_64"* ]] || { echo "缺少 x86_64 架构"; exit 1; }
           hdiutil verify "$DMG" >/dev/null
           ls -lh build/
           shasum -a 256 "$ZIP" "$DMG"
