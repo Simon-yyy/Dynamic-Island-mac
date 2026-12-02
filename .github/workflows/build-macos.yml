@@ -30,16 +30,19 @@ jobs:
 
       - name: 校验产物
         run: |
-          ZIP=$(ls build/island-mac-*.zip | head -1)
-          DMG=$(ls build/island-mac-*.dmg | head -1)
+          ZIPS=(build/island-mac-*.zip)
+          DMGS=(build/island-mac-*.dmg)
+          ZIP="${ZIPS[0]}"
+          DMG="${DMGS[0]}"
           echo "ZIP=$ZIP"
           echo "DMG=$DMG"
-          unzip -l "$ZIP" | grep -q 'Contents/Info.plist' || { echo "包内缺 Info.plist"; exit 1; }
-          unzip -l "$ZIP" | grep -q 'Contents/MacOS/island' || { echo "包内缺可执行文件"; exit 1; }
+          ZIP_LIST=$(unzip -l "$ZIP")
+          grep -Fq 'Contents/Info.plist' <<< "$ZIP_LIST" || { echo "包内缺 Info.plist"; echo "$ZIP_LIST"; exit 1; }
+          grep -Fq 'Contents/MacOS/island' <<< "$ZIP_LIST" || { echo "包内缺可执行文件"; echo "$ZIP_LIST"; exit 1; }
           ARCHS=$(lipo -archs "build/灵动岛.app/Contents/MacOS/island")
           echo "ARCHS=$ARCHS"
-          echo "$ARCHS" | grep -q 'arm64' || { echo "缺少 arm64 架构"; exit 1; }
-          echo "$ARCHS" | grep -q 'x86_64' || { echo "缺少 x86_64 架构"; exit 1; }
+          grep -Fq 'arm64' <<< "$ARCHS" || { echo "缺少 arm64 架构"; exit 1; }
+          grep -Fq 'x86_64' <<< "$ARCHS" || { echo "缺少 x86_64 架构"; exit 1; }
           hdiutil verify "$DMG" >/dev/null
           ls -lh build/
           shasum -a 256 "$ZIP" "$DMG"
