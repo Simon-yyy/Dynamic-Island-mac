@@ -1,0 +1,79 @@
+name: build-macos
+
+# 没有 Mac 也能出安装包：把仓库推到 GitHub，这里用 GitHub 的 macos-15 机器编译。
+# 跑完在 Actions → 本次运行 → Artifacts 下载：
+#   island-mac-universal-dmg   ← 给人装的二合一安装包（同时支持 Apple Silicon 与 Intel）
+#   island-mac-universal-zip   ← 给自动更新用的 zip（ditto 打的）
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境
+        run: |
+          sw_vers
+          xcodebuild -version || true
+          swiftc --version
+
+      - name: 编译并打 zip + dmg（Universal）
+        run: |
+          chmod +x build.sh 安装.command 打包安装包.command
+          ./build.sh --universal --dmg
+
+      - name: 校验产物
+        run: |
+          ZIP=$(ls build/island-mac-*.zip | head -1)
+          DMG=$(ls build/island-mac-*.dmg | head -1)
+          echo "ZIP=$ZIP"
+          echo "DMG=$DMG"
+          unzip -l "$ZIP" | grep -q 'Contents/Info.plist' || { echo "包内缺 Info.plist"; exit 1; }
+          unzip -l "$ZIP" | grep -q 'Contents/MacOS/island' || { echo "包内缺可执行文件"; exit 1; }
+          ARCHS=$(lipo -archs "build/灵动岛.app/Contents/MacOS/island")
+          echo "ARCHS=$ARCHS"
+          echo "$ARCHS" | grep -q 'arm64' || { echo "缺少 arm64 架构"; exit 1; }
+          echo "$ARCHS" | grep -q 'x86_64' || { echo "缺少 x86_64 架构"; exit 1; }
+          hdiutil verify "$DMG" >/dev/null
+          ls -lh build/
+          shasum -a 256 "$ZIP" "$DMG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: island-mac-universal-dmg
+          path: build/island-mac-*.dmg
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: island-mac-universal-zip
+          path: build/island-mac-*.zip
+          if-no-files-found: error
+
+  # 打 tag（v2.0.0 这种）时，把 dmg 和 zip 直接挂到 Release 上，用户点链接就能下。
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: 汇总产物
+        run: |
+          mkdir -p out
+          find artifacts -name '*.dmg' -exec cp {} out/ \;
+          find artifacts -name '*.zip' -exec cp {} out/ \;
+          ls -lh out/
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true

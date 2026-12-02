@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 900px;
+    font-family: -apple-system, "SF Pro Text", "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #0b0f18; color: #F2F6FF; overflow: hidden; position: relative;
+  }
+  .wallpaper {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 16% 20%, rgba(120,86,255,.55), transparent 46%),
+      radial-gradient(circle at 76% 10%, rgba(0,196,255,.42), transparent 42%),
+      radial-gradient(circle at 60% 84%, rgba(255,120,90,.38), transparent 48%),
+      linear-gradient(160deg, #101a2e, #060a12 60%, #0a1220);
+  }
+  .grain { position:absolute; inset:0; opacity:.18;
+    background-image: radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px);
+    background-size: 3px 3px; mix-blend-mode: overlay; }
+  .stage { position: relative; padding: 38px 46px; }
+  h1 { font-size: 25px; font-weight: 700; letter-spacing: .5px; }
+  .sub { margin-top: 6px; font-size: 12.5px; color: rgba(174,194,216,.8); }
+
+  .row { display: flex; gap: 52px; align-items: flex-start; margin-top: 32px; }
+  .col { display: flex; flex-direction: column; align-items: center; }
+  .cap { margin-top: 12px; font-size: 11.5px; color: rgba(174,194,216,.72); }
+
+  .glass {
+    position: relative;
+    background: linear-gradient(150deg, rgba(36,46,70,.92), rgba(20,27,44,.90) 55%, rgba(9,13,24,.95));
+    backdrop-filter: blur(22px) saturate(1.25);
+    -webkit-backdrop-filter: blur(22px) saturate(1.25);
+    box-shadow: 0 18px 48px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .glass::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    border: 1px solid rgba(255,255,255,.16);
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.03) 38%, transparent 62%);
+  }
+
+  .pill { width: 198px; height: 42px; border-radius: 21px; display: flex; align-items: center; padding: 0 15px; gap: 8px; }
+  .pill .time { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pill .date { font-size: 9.5px; color: rgba(174,194,216,.75); margin-top: -1px; }
+  .pill .spacer { flex: 1; }
+  .pill .wx, .pill .bat { display:flex; align-items:center; gap:3px; font-size: 10.5px; color: rgba(174,194,216,.95); }
+
+  .panel { width: 420px; height: 500px; border-radius: 34px; padding: 14px 18px 16px; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: flex-start; }
+  .clock { font-size: 38px; font-weight: 600; line-height: 1.02; font-variant-numeric: tabular-nums; }
+  .meta { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:11px; color: rgba(174,194,216,.82); }
+  .headright { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .tabs { display:flex; gap:2px; padding:2px; border-radius:999px; background: rgba(255,255,255,.06); }
+  .tab { font-size:10.5px; padding:0 9px; height:22px; line-height:22px; border-radius:999px; color: rgba(174,194,216,.72); }
+  .tab.on { background: rgba(255,255,255,.14); color:#F2F6FF; font-weight:500; }
+  .chev { width:22px; height:18px; border-radius:6px; background: rgba(255,255,255,.06);
+          display:flex; align-items:center; justify-content:center; font-size:9px; color: rgba(174,194,216,.7); }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .card { height:76px; border-radius:14px; padding:11px; background: rgba(255,255,255,.055);
+          border:1px solid rgba(255,255,255,.10); display:flex; flex-direction:column; }
+  .card .label { display:flex; align-items:center; font-size:10px; color: rgba(174,194,216,.85); }
+  .card .label .ic { margin-left:auto; font-size:10px; }
+  .card .val { font-size:19px; font-weight:600; margin-top:4px; font-variant-numeric: tabular-nums; }
+  .card .det { font-size:9px; color: rgba(174,194,216,.6); margin-top:1px; }
+  .bar { margin-top:auto; height:3px; border-radius:2px; background: rgba(255,255,255,.10); overflow:hidden; }
+  .bar > i { display:block; height:100%; border-radius:2px; }
+
+  .media { margin-top:10px; height:70px; border-radius:14px; padding:11px; background: rgba(255,255,255,.055);
+           border:1px solid rgba(255,255,255,.10); display:flex; align-items:center; gap:11px; }
+  .art { width:42px; height:42px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+         background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); font-size:14px; color: rgba(174,194,216,.9); }
+  .mt { font-size:12px; font-weight:500; }
+  .ma { font-size:9.5px; color: rgba(174,194,216,.65); margin-top:2px; }
+  .mbar { margin-top:5px; height:2.5px; width:150px; border-radius:2px; background: rgba(255,255,255,.12); overflow:hidden; }
+  .mbar > i { display:block; height:100%; width:42%; background:#2BD96B; border-radius:2px; }
+  .ctrl { margin-left:auto; display:flex; align-items:center; gap:11px; font-size:10.5px; color: rgba(242,246,255,.92); }
+  .ctrl .play { font-size:13px; }
+
+  .bt { margin-top:10px; height:44px; border-radius:14px; padding:0 11px; background: rgba(255,255,255,.055);
+        border:1px solid rgba(255,255,255,.10); display:flex; align-items:center; gap:8px; font-size:10.5px; }
+  .bt .nm { font-weight:500; }
+  .bt .extra { margin-left:auto; font-size:9px; color: rgba(174,194,216,.6); }
+  .bt .pct { color:#AEC2D8; font-variant-numeric: tabular-nums; }
+  .bt .ic { color:#6EA8FF; }
+
+  .wxstrip { margin-top:10px; height:72px; border-radius:14px; overflow:hidden; position:relative;
+             border:1px solid rgba(255,255,255,.10); }
+  .wxbg { position:absolute; inset:0;
+    background: linear-gradient(100deg, #1b2a44, #16233a 55%, #101a2c);
+  }
+  .rain { position:absolute; inset:0; opacity:.55;
+    background-image: repeating-linear-gradient(105deg, rgba(140,190,255,.55) 0 1px, transparent 1px 7px); }
+  .wxmask { position:absolute; inset:0;
+    background: linear-gradient(90deg, rgba(8,12,20,.72), rgba(8,12,20,.10)); }
+  .wxtext { position:relative; height:100%; display:flex; align-items:center; gap:11px; padding:0 13px; }
+  .wxtext .glyph { font-size:24px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.5)); }
+  .wxtext .wxname { font-size:13px; font-weight:600; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .wxtext .wxsub { font-size:9.5px; color: rgba(174,194,216,.78); margin-top:2px; }
+
+  /* 宠物页 */
+  .pettiles { display:flex; gap:9px; margin-top:16px; }
+  .ptile { width:68px; height:68px; border-radius:12px; background: rgba(255,255,255,.06);
+           border:1px solid rgba(255,255,255,.10); display:flex; align-items:center; justify-content:center; }
+  .ptile img { width:58px; height:58px; object-fit:contain; }
+  .ptile.on { background: rgba(255,255,255,.14); border:1.5px solid rgba(43,217,107,.8); }
+  .ptile.add { flex-direction:column; gap:2px; font-size:13px; color: rgba(174,194,216,.7); }
+  .ptile.add span { font-size:8.5px; }
+  .prow { display:flex; align-items:center; gap:8px; margin-top:14px; }
+  .plabel { font-size:10.5px; color: rgba(174,194,216,.8); }
+  .pbtn { width:30px; height:24px; border-radius:7px; background: rgba(255,255,255,.05); font-size:10px;
+          display:flex; align-items:center; justify-content:center; color: rgba(174,194,216,.75); }
+  .pbtn.on { background: rgba(255,255,255,.14); color:#F2F6FF; }
+  .showbtn { margin-left:auto; height:26px; padding:0 10px; border-radius:999px; background: rgba(255,255,255,.10);
+             display:flex; align-items:center; font-size:10.5px; }
+  .pmsg { margin-top:12px; font-size:9.5px; color: rgba(174,194,216,.6); text-align:center; line-height:1.6; }
+  .descrow { display:flex; gap:8px; margin-top:14px; }
+  .desc { flex:1; border-radius:12px; padding:10px; background: rgba(255,255,255,.045);
+          border:1px solid rgba(255,255,255,.08); font-size:9.5px; color: rgba(174,194,216,.7); line-height:1.65; }
+  .desc b { color:#F2F6FF; font-weight:600; display:block; margin-bottom:3px; font-size:10.5px; }
+
+  .notes { margin-top:26px; display:flex; gap:24px; font-size:11px; color: rgba(174,194,216,.62); line-height:1.7; }
+  .notes b { color: rgba(242,246,255,.9); font-weight:600; }
+  .dot { display:inline-block; width:6px; height:6px; border-radius:3px; margin-right:6px; vertical-align:1px; }
+</style>
+</head>
+<body>
+  <div class="wallpaper"></div><div class="grain"></div>
+
+  <div class="stage">
+    <h1>灵动岛 · macOS 版</h1>
+    <div class="sub">功能与 Windows 版对齐　·　同一套尺寸配色、同一个更新渠道</div>
+
+    <div class="row">
+      <div class="col">
+        <div class="glass pill">
+          <div>
+            <div class="time">09:41</div>
+            <div class="date">11月29日 周日</div>
+          </div>
+          <div class="spacer"></div>
+          <div class="wx">☁ 12°</div>
+          <div class="bat">▮ 87%</div>
+        </div>
+        <div class="cap">收起态　198 × 42</div>
+      </div>
+
+      <div class="col">
+        <div class="glass panel">
+          <div class="head">
+            <div>
+              <div class="clock">09:41</div>
+              <div class="meta"><span>11月29日 周日</span><span style="opacity:.4">·</span><span>☁ 上海 12°</span></div>
+            </div>
+            <div class="headright">
+              <div class="tabs"><div class="tab on">状态</div><div class="tab">宠物</div><div class="tab">设置</div></div>
+              <div class="chev">⌃</div>
+            </div>
+          </div>
+
+          <div class="cards">
+            <div class="card">
+              <div class="label"><span>处理器</span><span class="ic" style="color:#6EA8FF">◧</span></div>
+              <div class="val">14%</div>
+              <div class="bar"><i style="width:14%; background:#6EA8FF"></i></div>
+            </div>
+            <div class="card">
+              <div class="label"><span>内存</span><span class="ic" style="color:#66E6C8">▤</span></div>
+              <div class="val">63%</div>
+              <div class="det">10.1G / 16.0G</div>
+              <div class="bar"><i style="width:63%; background:#66E6C8"></i></div>
+            </div>
+            <div class="card">
+              <div class="label"><span>电量</span><span class="ic" style="color:#9F8AFF">◮</span></div>
+              <div class="val">87%</div>
+              <div class="det">使用电池</div>
+              <div class="bar"><i style="width:87%; background:#9F8AFF"></i></div>
+            </div>
+            <div class="card">
+              <div class="label"><span>开机</span><span class="ic" style="color:#FFB46E">◷</span></div>
+              <div class="val">3小时42分</div>
+              <div class="det">本次系统运行</div>
+            </div>
+          </div>
+
+          <div class="media">
+            <div class="art">♫</div>
+            <div>
+              <div class="mt">Liquid Glass</div>
+              <div class="ma">Ambient Works</div>
+              <div class="mbar"><i></i></div>
+            </div>
+            <div class="ctrl"><span>◀◀</span><span class="play">❚❚</span><span>▶▶</span></div>
+          </div>
+
+          <div class="bt">
+            <span class="ic">♪</span>
+            <span class="nm">AirPods Pro</span>
+            <span class="extra">盒 92%</span>
+            <span class="pct">78%</span>
+          </div>
+
+          <div class="wxstrip">
+            <div class="wxbg"></div>
+            <div class="rain"></div>
+            <div class="wxmask"></div>
+            <div class="wxtext">
+              <div class="glyph">🌧</div>
+              <div>
+                <div class="wxname">上海 · 小雨 12°</div>
+                <div class="wxsub">更新于 09:41　·　13 种动效已接全</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cap">展开态 · 状态页　420 × 500</div>
+      </div>
+
+      <div class="col">
+        <div class="glass panel">
+          <div class="head">
+            <div>
+              <div class="clock">09:41</div>
+              <div class="meta"><span>11月29日 周日</span><span style="opacity:.4">·</span><span>☁ 上海 12°</span></div>
+            </div>
+            <div class="headright">
+              <div class="tabs"><div class="tab">状态</div><div class="tab on">宠物</div><div class="tab">设置</div></div>
+              <div class="chev">⌃</div>
+            </div>
+          </div>
+
+          <div class="pettiles">
+            <div class="ptile on"><img src="cat.png" alt=""></div>
+            <div class="ptile"><img src="shiba.png" alt=""></div>
+            <div class="ptile"><img src="penguin.png" alt=""></div>
+            <div class="ptile"><img src="dino.png" alt=""></div>
+            <div class="ptile add">＋<span>自定义</span></div>
+          </div>
+
+          <div class="prow">
+            <span class="plabel">大小</span>
+            <div class="pbtn">小</div>
+            <div class="pbtn on">中</div>
+            <div class="pbtn">大</div>
+            <div class="showbtn">收起来</div>
+          </div>
+
+          <div class="pmsg">已经让「橘猫」站到桌面右下角了。<br>右键它可以改大小或收起来，放歌时头顶会飘音符。</div>
+
+          <div class="descrow">
+            <div class="desc"><b>自定义图</b>必须真透明 PNG（透明 ≥2%、不透明 ≥5%），否则贴桌面就是白方块。</div>
+            <div class="desc"><b>行为</b>呼吸缩放、点一下弹跳、拖动记忆位置，重启后原位恢复。</div>
+          </div>
+
+          <div class="descrow">
+            <div class="desc"><b>四张预设</b>橘猫 / 柴犬 / 企鹅 / 小恐龙，随 app 包一起分发，不联网下载。</div>
+            <div class="desc"><b>尺寸</b>小 120 / 中 170 / 大 240，滚轮或右键都能改，脚底不离地。</div>
+          </div>
+        </div>
+        <div class="cap">展开态 · 宠物页　420 × 500</div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div style="flex:1">
+        <div><span class="dot" style="background:#2BD96B"></span><b>玻璃分层</b>：系统模糊 + 深蓝渐变 + 顶部高光 + 1px 描边</div>
+        <div><span class="dot" style="background:#6EA8FF"></span><b>位置</b>：挂在菜单栏下方 6pt，避开刘海</div>
+      </div>
+      <div style="flex:1">
+        <div><span class="dot" style="background:#FFB46E"></span><b>让位</b>：浏览器最大化时整体下移 30pt</div>
+        <div><span class="dot" style="background:#9F8AFF"></span><b>更新</b>：与 Windows 共用一份 update.json，一次上传两端可达</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
